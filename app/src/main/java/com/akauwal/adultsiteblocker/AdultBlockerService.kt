@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
@@ -21,6 +22,7 @@ class AdultBlockerService : VpnService() {
         const val ACTION_START = "com.akauwal.adultsiteblocker.START"
         const val ACTION_STOP = "com.akauwal.adultsiteblocker.STOP"
         private const val CHANNEL_ID = "ak_blocker_channel"
+        private const val TAG = "AKAdultBlocker"
     }
 
     private var vpnInterface: ParcelFileDescriptor? = null
@@ -48,6 +50,7 @@ class AdultBlockerService : VpnService() {
     }
 
     private fun startBlocking() {
+        Log.i(TAG, "Starting VPN protection")
         if (running.get()) return
 
         createNotificationChannel()
@@ -66,6 +69,7 @@ class AdultBlockerService : VpnService() {
             return
         }
 
+        Log.i(TAG, "VPN tunnel established successfully")
         vpnInterface = tunnel
         running.set(true)
 
@@ -104,8 +108,10 @@ class AdultBlockerService : VpnService() {
                 val dnsStart = ipHeaderLength + 8
                 val dns = packet.copyOfRange(dnsStart, packet.size)
                 val domain = readDomain(dns) ?: continue
+                Log.i(TAG, "DNS request received: " + domain)
 
                 val responseDns = if (isBlocked(domain)) {
+                    Log.w(TAG, "BLOCKED DOMAIN: " + domain)
                     blockedResponse(dns)
                 } else {
                     forwardDns(dns)
@@ -114,7 +120,8 @@ class AdultBlockerService : VpnService() {
                 val response = buildResponsePacket(packet, ipHeaderLength, responseDns)
                 output.write(response)
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.e(TAG, "VPN packet processing failed", e)
         } finally {
             input.close()
             output.close()
@@ -166,6 +173,7 @@ class AdultBlockerService : VpnService() {
                 socket.soTimeout = 4000
 
                 val server = InetAddress.getByName("1.1.1.3")
+                Log.i(TAG, "Forwarding DNS request to Cloudflare Family DNS")
                 socket.send(DatagramPacket(query, query.size, server, 53))
 
                 val responseBuffer = ByteArray(4096)
@@ -174,11 +182,13 @@ class AdultBlockerService : VpnService() {
                     responseBuffer.size
                 )
                 socket.receive(responsePacket)
+                Log.i(TAG, "Cloudflare DNS response received")
                 responseBuffer.copyOf(responsePacket.length)
             } finally {
                 socket.close()
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.e(TAG, "Cloudflare DNS forwarding failed", e)
             null
         }
     }
@@ -285,7 +295,7 @@ class AdultBlockerService : VpnService() {
         running.set(false)
         try {
             vpnInterface?.close()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
         }
         vpnInterface = null
         stopForeground(STOP_FOREGROUND_REMOVE)
