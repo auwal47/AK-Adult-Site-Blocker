@@ -165,7 +165,7 @@ class AdultBlockerService : VpnService() {
                 if (!protect(socket)) return null
                 socket.soTimeout = 4000
 
-                val server = InetAddress.getByName("1.1.1.1")
+                val server = InetAddress.getByName("1.1.1.3")
                 socket.send(DatagramPacket(query, query.size, server, 53))
 
                 val responseBuffer = ByteArray(4096)
