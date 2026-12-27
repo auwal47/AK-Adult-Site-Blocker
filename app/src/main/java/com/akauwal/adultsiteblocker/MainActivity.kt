@@ -1,3 +1,4 @@
+
 package com.akauwal.adultsiteblocker
 
 import android.app.Activity
@@ -19,12 +20,21 @@ class MainActivity : Activity() {
 
     private var protectionOn = false
 
+    private val preferences by lazy {
+        getSharedPreferences("ak_blocker_settings", MODE_PRIVATE)
+    }
+
     companion object {
         private const val VPN_REQUEST = 100
+        const val KEY_PROTECTION_ENABLED = "protection_enabled"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        protectionOn = preferences.getBoolean(
+            KEY_PROTECTION_ENABLED, false
+        )
 
         val black = Color.rgb(12, 12, 12)
         val gold = Color.rgb(212, 175, 55)
@@ -52,18 +62,16 @@ class MainActivity : Activity() {
         }
 
         statusText = TextView(this).apply {
-            text = "PROTECTION IS OFF"
             textSize = 20f
-            setTextColor(Color.RED)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         }
 
         toggleButton = Button(this).apply {
-            text = "TURN ON PROTECTION"
             textSize = 17f
             setTextColor(Color.BLACK)
             setBackgroundColor(gold)
+
             setOnClickListener {
                 if (protectionOn) {
                     stopProtection()
@@ -87,6 +95,20 @@ class MainActivity : Activity() {
         layout.addView(footer)
 
         setContentView(layout)
+
+        updateDashboard()
+    }
+
+    private fun updateDashboard() {
+        if (protectionOn) {
+            statusText.text = "PROTECTION SETTING: ON"
+            statusText.setTextColor(Color.GREEN)
+            toggleButton.text = "TURN OFF PROTECTION"
+        } else {
+            statusText.text = "PROTECTION IS OFF"
+            statusText.setTextColor(Color.RED)
+            toggleButton.text = "TURN ON PROTECTION"
+        }
     }
 
     private fun requestVpnPermission() {
@@ -129,21 +151,23 @@ class MainActivity : Activity() {
         }
 
         protectionOn = true
-        statusText.text = "VPN STARTED - TESTING"
-        statusText.setTextColor(Color.GREEN)
-        toggleButton.text = "TURN OFF PROTECTION"
+
+        preferences.edit()
+            .putBoolean(KEY_PROTECTION_ENABLED, true)
+            .apply()
+
+        updateDashboard()
     }
 
     private fun stopProtection() {
         stopService(Intent(this, AdultBlockerService::class.java))
 
         protectionOn = false
-        statusText.text = "PROTECTION IS OFF"
-        statusText.setTextColor(Color.RED)
-        toggleButton.text = "TURN ON PROTECTION"
-    }
 
-    override fun onDestroy() {
-        super.onDestroy()
+        preferences.edit()
+            .putBoolean(KEY_PROTECTION_ENABLED, false)
+            .apply()
+
+        updateDashboard()
     }
 }
