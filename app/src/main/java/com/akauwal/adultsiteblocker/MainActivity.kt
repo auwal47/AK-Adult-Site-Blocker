@@ -160,13 +160,17 @@ class MainActivity : Activity() {
     }
 
     private fun stopProtection() {
-        stopService(Intent(this, AdultBlockerService::class.java))
-
         protectionOn = false
 
         preferences.edit()
             .putBoolean(KEY_PROTECTION_ENABLED, false)
             .apply()
+
+        val intent = Intent(this, AdultBlockerService::class.java).apply {
+            action = AdultBlockerService.ACTION_STOP
+        }
+
+        startService(intent)
 
         updateDashboard()
     }

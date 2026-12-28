@@ -47,9 +47,15 @@ class AdultBlockerService : VpnService() {
         startId: Int
     ): Int {
         when (intent?.action) {
-            ACTION_STOP -> stopBlocking()
+            ACTION_STOP -> {
+                stopBlocking()
+                return START_NOT_STICKY
+            }
 
-            ACTION_START -> startBlocking()
+            ACTION_START -> {
+                startBlocking()
+                return START_STICKY
+            }
 
             null -> {
                 val enabled = getSharedPreferences(
@@ -62,13 +68,15 @@ class AdultBlockerService : VpnService() {
 
                 if (enabled) {
                     startBlocking()
+                    return START_STICKY
                 } else {
                     stopSelf()
+                    return START_NOT_STICKY
                 }
             }
-        }
 
-        return START_STICKY
+            else -> return START_NOT_STICKY
+        }
     }
     private fun startBlocking() {
         Log.i(TAG, "Starting VPN protection")
