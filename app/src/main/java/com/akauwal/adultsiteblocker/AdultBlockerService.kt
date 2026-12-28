@@ -41,14 +41,35 @@ class AdultBlockerService : VpnService() {
         "tnaflix.com"
     )
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int
+    ): Int {
         when (intent?.action) {
             ACTION_STOP -> stopBlocking()
+
             ACTION_START -> startBlocking()
+
+            null -> {
+                val enabled = getSharedPreferences(
+                    "ak_blocker_settings",
+                    MODE_PRIVATE
+                ).getBoolean(
+                    MainActivity.KEY_PROTECTION_ENABLED,
+                    false
+                )
+
+                if (enabled) {
+                    startBlocking()
+                } else {
+                    stopSelf()
+                }
+            }
         }
+
         return START_STICKY
     }
-
     private fun startBlocking() {
         Log.i(TAG, "Starting VPN protection")
         if (running.get()) return
